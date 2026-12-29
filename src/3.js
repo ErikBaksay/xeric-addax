@@ -33,48 +33,6 @@ function pose(parts){let n=0,ni=0;parts=parts.flat(9).map(p=>p.m?p:at(p,0,0,0));
  const c=lo.map((a,j)=>(a+hi[j])/2);let r=0;for(let k=0;k<V.length;k+=10)r=max(r,hypot(V[k]-c[0],V[k+1]-c[1],V[k+2]-c[2]));return{V,I,c,r:r*1.03,n:ni}}
 
 const pose2=ps=>ps.map(p=>{if(!p.m)return p;const v=p.m.v.slice(),{R,t,s}=p;for(let k=0;k<v.length;k+=7){const[x,y,z,a,b,c]=v.slice(k,k+6);for(let j=0;j<3;j++){v[k+j]=(R[j*3]*x+R[j*3+1]*y+R[j*3+2]*z)*s+t[j];v[k+3+j]=R[j*3]*a+R[j*3+1]*b+R[j*3+2]*c}}return{v,i:p.m.i}});
-// ── the car: a coupe body as one smooth field, ground at y=0, nose at +z ──
-let BF;const G2=(x,s)=>exp(-x*x/(s*s));
-function carBody(){const top=z=>z>.7?mix(1.30,1.135,ss(.7,2.45,z)**1.1):z<-1.2?mix(1.33,1.20,ss(-1.2,-2.45,z)):1.31,roof=z=>z>-.2?1.80-.50*abs((z+.2)/1.22)**2.15:1.80-.47*abs((-.2-z)/1.78)**1.8;
- const f=(X,y,z)=>{const x=abs(X);const w=.945+.055*G2(z+1.38,.55)*ss(.75,1.15,y)+.045*G2(z-1.45,.55)-.13*ss(1.5,2.6,abs(z))-.16*((y-.98)/.4)**2*(y>.98?1:.5),L=2.44-.30*x*x-.12*((y-.95)/.3)**2;
-  let d=smax(smax(x-w,y-top(z)-.045*G2(x-.60,.2)*ss(.6,1.3,abs(z))+.02*G2(x,.1)*ss(1,1.4,z)*0,.17),abs(z)-L,.20);d=smax(d,.66-y,.10);
-  const cab=smax(smax(x-(.80-.42*(y-1.25)),y-roof(z),.15),1.1-y,.05);d=smin(d,cab,.07);
-  for(const c of[1.45,-1.45])if(x>.45)d=smax(d,.635-hypot(z-c,y-.56),.03);return d};
- BF=f;return sdf(f,[-1.08,.6,-2.54,1.08,1.86,2.54],.027,0)}
-const tyre=()=>sdf((x,y,z)=>{const r=hypot(y,z),a=atan2(y,z),s=x>0?1:-1;const c=smax(abs(x)-.155,abs(r-.37)-.105,.07);const l=sin(a*18+s*1.57+abs(x)*9)>-.15?0:.022;return c+l*ss(.42,.46,r)*1},[-.19,-.52,-.52,.19,.52,.52],.021,2);
-const rim=()=>{const o=[lathe([[.27,-.10],[.29,.11],[.25,.12],[.23,.04],[.05,.02]],3,24)];for(let i=0;i<10;i++){const a=i/10*TAU;o.push(tube([[cos(a)*.05,.08,sin(a)*.05],[cos(a+.08)*.26,.09,sin(a+.08)*.26]],[.028,.02],3,5))}o.push(sph(0,.09,0,.06,.03,.06,1,6));const m=cat(o);return m};
-// surface queries on the body field, so bolt-on plates follow its curves
-const topY=(x,z)=>{let y=1.95;while(y>.7&&BF(abs(x),y,z)>0)y-=.006;return y},sideX=(y,z)=>{let x=1.2;while(x>.3&&BF(x,y,z)>0)x-=.006;return x};
-const plate=(tp,a0,a1,b0,b1,o,m,s=1)=>{const n=9,v=[],I=[],w=n+3;for(let j=0;j<w;j++)for(let i=0;i<w;i++){const e=i===0||j===0||i===w-1||j===w-1,a=mix(a0,a1,cl((i-1)/n,0,1)),b=mix(b0,b1,cl((j-1)/n,0,1)),P=tp?[a,topY(a,b),b]:[sideX(a,b),a,b],q=.03,X=abs(P[0]),N=nrm([BF(X+q,P[1],P[2])-BF(X-q,P[1],P[2]),BF(X,P[1]+q,P[2])-BF(X,P[1]-q,P[2]),BF(X,P[1],P[2]+q)-BF(X,P[1],P[2]-q)]);const sg=tp?sign(P[0])||1:s,k=e?-.02:o;v.push(sg*(X+N[0]*k),P[1]+N[1]*k,P[2]+N[2]*k,N[0]*sg,N[1],N[2],m);if(i&&j){const c=j*w+i;I.push(c-w-1,c-w,c,c-w-1,c,c-1)}}return{v,i:I}};
-// u: upgrade levels 0-2 for [engine, tyres, armour, ram, gun, rockets]
-let CB,TY,RI;function carParts(u=[0,0,0,0,0,0]){CB=CB||carBody();TY=TY||tyre();RI=RI||rim();const p=[CB],ty=TY,ri=RI,ts=[1,1.09,1.17][u[1]],tx=[.94,.97,1.02][u[1]];for(const s of[1,-1])for(const z of[1.45,-1.45]){p.push(at(ty,s*tx,.50*ts,z,0,z*.7,0,ts),at(ri,s*(tx+.05*ts),.50*ts,z,0,0,-s*PI/2,ts));if(u[1])p.push(at(ty,s*(tx-.13),.50*ts,z,0,z*.7+.17,0,ts*.995));if(u[1]>1)p.push(tube(Array.from({length:25},(_,i)=>[s*(tx+.19),.50*ts+cos(i/24*TAU)*.315,z+sin(i/24*TAU)*.315]),.026,18,6,0));
-  p.push(sdf((x,y,z)=>{const r=hypot(y,z);return smax(smax(abs(r-.67)-.045,abs(x)-.10,.05),-.02-y,.03)},[-.16,-.1,-.8,.16,.8,.8],.03,1));p[p.length-1]=at(p[p.length-1],s*.965,.56,z)}
- const T=(a,r=.028,m=1)=>p.push(tube(a,r,m,7));
- // bull bar, skid plate, rock sliders
- T([[-.80,.70,2.42],[-.62,.78,2.66],[.62,.78,2.66],[.80,.70,2.42]],.045);T([[-.44,.76,2.66],[-.42,1.12,2.64],[-.34,1.20,2.60],[.34,1.20,2.60],[.42,1.12,2.64],[.44,.76,2.66]],.034);T([[-.15,.78,2.66],[-.15,1.20,2.60]],.02);T([[.15,.78,2.66],[.15,1.20,2.60]],.02);
- p.push(box(0,.62,2.35,.55,.03,.22,3,.02),box(0,.70,-2.42,.72,.07,.09,1,.03));for(const s of[1,-1]){T([[s*1.0,.60,.78],[s*1.05,.58,.6],[s*1.05,.58,-.6],[s*1.0,.60,-.78]],.042);T([[s*.42,.68,-2.3],[s*.42,.68,-2.56]],.05,3);
-  // lamps: big inner and small outer rounds, chrome bezels, tail lamps, mirrors
-  p.push(at(cat(sph(0,0,0,.125,.125,.05,6,9),lathe([[.125,-.03],[.150,.0],[.150,.03],[.120,.045]],3,18)),s*.535,1.055,2.285,s*.15,-.35),at(cat(sph(0,0,0,.085,.085,.04,6,8),lathe([[.085,-.03],[.105,.0],[.105,.03],[.082,.04]],3,16)),s*.765,1.045,2.13,s*.34,-.35));
-  p.push(sph(s*.62,1.06,-2.27,.16,.075,.06,23,8),sph(s*1.04,1.36,.60,.10,.07,.06,0,8));T([[s*.86,1.30,.62],[s*1.02,1.34,.60]],.02);
-  // roof rack rails and feet
-  T([[s*.62,1.93,.42],[s*.62,1.93,-1.15]],.022);T([[s*.62,2.01,.44],[s*.62,2.01,-1.17]],.02);for(const z of[.35,-.35,-1.05])T([[s*.60,1.72-.16*(z<-1),z],[s*.62,2.01,z]],.018)}
- for(let i=0;i<8;i++)T([[-.62,1.93,.42-i*.222],[.62,1.93,.42-i*.222]],.014);T([[-.62,2.01,.44],[.62,2.01,.44]],.02);T([[-.62,2.01,-1.17],[.62,2.01,-1.17]],.02);
- p.push(box(0,2.02,.50,.56,.05,.045,1,.02));for(let i=0;i<8;i++)p.push(box(-.49+i*.14,2.02,.545,.055,.036,.012,6,.01));
- // load: spare, jerry cans, bedroll, shovel, snorkel
- p.push(at(ty,.18,2.04,-.86,0,0,PI/2,.78),at(ri,.18,2.04,-.86,0,0,0,.74),box(-.38,2.10,-.98,.09,.17,.15,22,.03),box(-.38,2.10,-.64,.09,.17,.15,19,.03));
- p.push(tube([[-.50,2.04,-.34],[-.2,2.05,-.34],[.1,2.04,-.34]],[.10,.105,.10],4,10));T([[.55,2.05,.3],[.55,2.05,-.7]],.016,9);p.push(box(.55,2.05,.36,.08,.012,.11,7,.01));
- T([[.86,1.22,1.05],[.88,1.36,.88],[.72,1.78,.40],[.70,1.98,.34]],.04);p.push(box(.70,2.03,.36,.055,.07,.06,1,.02));
- // engine: supercharger through the bonnet, then side-exit exhausts
- if(u[0]){const y=topY(0,1.42);p.push(box(0,y+.09,1.40,.21,.13,.36,3,.03),box(0,y+.27,1.44,.25,.06,.30,1,.03));for(let i=0;i<5;i++)p.push(box(0,y+.09,1.12+i*.14,.225,.135,.018,1,.008));for(const s of[.12,-.12])for(const z of[1.28,1.44,1.60])p.push(at(lathe([[.0,.02],[.045,.02],[.05,.0],[.062,.10],[.075,.115],[.06,.12]],3,14),s,y+.32,z));T([[.24,y+.06,1.72],[.30,y+.02,1.80],[.30,y-.06,1.9]],.035,18)}
- if(u[0]>1)for(const s of[1,-1]){for(let i=0;i<4;i++)T([[s*.93,.92,.76-i*.13],[s*1.08,.88,.72-i*.13],[s*1.14,.74,.56-i*.13]],.034,3);T([[s*1.14,.74,.62],[s*1.15,.72,-.55],[s*1.16,.76,-.80],[s*1.22,.92,-.98]],.066,3,1);T([[s*1.215,.905,-.965],[s*1.235,.945,-1.01]],.072,1)}
- // armour: riveted plates that follow the body, then window slats and bonnet armour
- if(u[2])for(const s of[1,-1]){for(const[a,b]of[[-.60,.04],[.10,.76]]){p.push(plate(0,.80,1.24,a,b,.035,24,s));for(const y of[.84,1.20])for(let i=0;i<4;i++){const z=mix(a+.05,b-.05,i/3);p.push(sph(s*(sideX(y,z)+.04),y,z,.018,.018,.018,3,5))}}p.push(plate(1,min(s*.12,s*.66),max(s*.12,s*.66),-2.30,-1.90,.035,24))}
- if(u[2]>1){for(const s of[1,-1]){p.push(plate(1,min(s*.30,s*.70),max(s*.30,s*.70),1.0,2.05,.04,24));for(let i=0;i<4;i++)for(const x of[.35,.65]){const z=1.06+i*.31;p.push(sph(s*x,topY(x,z)+.045,z,.02,.02,.02,3,5))}for(let i=0;i<4;i++)T([[s*(sideX(1.40+i*.09,.45-i*.10)+.03),1.40+i*.09,.52-i*.13],[s*(sideX(1.40+i*.09,-.6)+.03),1.40+i*.09,-.98+i*.09]],.022,24)}
-  for(let i=0;i<6;i++){const z=-1.08-i*.12;T([[-.56,topY(.5,z)+.05,z],[0,topY(0,z)+.05,z],[.56,topY(.5,z)+.05,z]],.026,24)}for(let i=0;i<7;i++){const x=-.54+i*.18;T([[x,topY(x,1.0)+.04,1.0],[x,topY(x,.72)+.04,.72],[x,topY(x,.44)+.04,.44]],.016,24)}}
- // ram: spikes, then a V plough
- if(u[3]===1){for(let i=0;i<9;i++){const x=-.80+i*.20;p.push(tube([[x,.76,2.56-abs(x)*.12],[x*1.03,.76,2.74-abs(x)*.12],[x*1.08,.79,3.06-abs(x)*.16]],[.055,.045,.003],3,8))}for(const x of[-.36,.36])p.push(tube([[x,1.16,2.60],[x,1.18,2.92]],[.045,.003],3,8))}
- if(u[3]>1){for(const s of[1,-1]){p.push(at(sdf((x,y,z)=>smax(smax(abs(x)-.66,abs(y)-.36+.06*(x*s+.6),.03),abs(z-.55*(y*y))-.028,.02),[-.72,-.42,-.1,.72,.42,.2],.03,24),s*.53,.62,2.93,s*.50,0,0));for(const y of[.40,.86])T([[s*.45,.72,2.45],[s*.55,y,2.86]],.04,1);for(let i=0;i<4;i++){const t=.2+i*.3;p.push(tube([[s*(.02+t*.95),.98,3.22-t*.52],[s*(.02+t*1.0),1.05,3.42-t*.54]],[.04,.003],3,7))}}p.push(box(0,.64,3.20,.045,.38,.05,3,.02))}
- return p}
 const gunParts=(u=[0,0,0,0,0,0])=>{const p=[lathe([[.18,-.10],[.18,-.04],[.09,.0],[.08,.10]],1,16)],g=u[4],r=u[5],k=g?1.22:1,L=g?1.22:.98,xs=g>1?[.15,-.15]:[0],R=.045*k;
  for(const X of xs){p.push(box(X,.17,-.05,.10*k,.09*k,.24,g?24:19,.02));for(let i=0;i<6;i++){const a=i/6*TAU;p.push(tube([[X+cos(a)*R,.17+sin(a)*R,.15],[X+cos(a)*R,.17+sin(a)*R,L]],.017*k,1,6))}for(const z of[.35,.7,L-.05])p.push(at(lathe([[.02,-.02],[.075*k,-.02],[.075*k,.02],[.02,.02]],g?3:7,14),X,.17,z,0,PI/2))}
  p.push(box(g>1?.34:.19,.16,-.05,.07,.09+.03*g,.12+.03*g,19,.02),box(0,.33,.02,.20+.06*g,.10,.012,7,.01));

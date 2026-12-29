@@ -2,10 +2,10 @@
 const AW=4096,SW=2048,SPR={},JOBS=[];let A0,A1,A2,SH,fA,fS;
 const job=(name,parts,views,k=1,all)=>JOBS.push({name,parts,views,k,all});
 // what the car is wearing right now, and its paint; car and gun sprites are re-rendered whenever this changes
-const FIT={up:(Q.get('up')||'0,0,0,0,0,0').split(',').map(Number),paint:[.016,.078,.050],key:''},LV=[0,1,2].map(i=>Array(6).fill(i));
+const FIT={car:+(Q.get('car')||0),up:(Q.get('up')||'0,0,0,0,0,0').split(',').map(Number),paint:CARS[+(Q.get('car')||0)].paint,key:''},LV=[0,1,2].map(i=>Array(6).fill(i));
 const yaws=n=>Array.from({length:n},(_,i)=>rotM(i/n*TAU));
 {const H=v=>Q.has('few')?max(8,v>>2):v;
-job('car',()=>carParts(FIT.up),yaws(H(64)),1,()=>LV.map(carParts));job('gun',()=>gunParts(FIT.up),yaws(H(32)),1,()=>LV.map(gunParts));job('nest',()=>nest(0),[rotM(.4),rotM(2.6)],.9);job('nestd',()=>nest(1),[rotM(.4),rotM(2.6)],.9);job('tower',tower,yaws(1));
+job('car',()=>carParts(FIT.up),yaws(H(64)),1,()=>CARS.flatMap((_,c)=>LV.map(u=>carParts(u,c,{eng:1,load:1,rim:1,dirt:1}))));job('gun',()=>gunParts(FIT.up),yaws(H(32)),1,()=>LV.map(gunParts));job('nest',()=>nest(0),[rotM(.4),rotM(2.6)],.9);job('nestd',()=>nest(1),[rotM(.4),rotM(2.6)],.9);job('tower',tower,yaws(1));
 // buildings: walls once per way of joining up, with extra variants for straight runs; then everything else level by level
 for(let l=0;l<3;l++){for(let m=0;m<16;m++)job('w'+l,()=>wall(l,m,0),yaws(1));for(const m of[5,10])for(const v of[1,2])job('w'+l,()=>wall(l,m,v),yaws(1));job('g'+l,()=>gateFrame(l),[rotM(0),rotM(PI/2)]);job('tb'+l,()=>turretBase(l),yaws(1));job('th'+l,()=>turretHead(l),yaws(H(32)));job('a'+l,()=>arcTower(l),yaws(1));if(l)job('pt'+l,()=>pumpTank(l),yaws(1));if(l<2){job('fl'+l,()=>flood(l),yaws(1));job('by'+l,()=>bay(l),yaws(1))}}
 job('leaf',gateLeaf,yaws(H(32)));for(let i=0;i<10;i++)job('pump',()=>pump(i/10),[rotM(2.2)]);
@@ -36,14 +36,14 @@ const depths=(j,arr,dirs)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,arr.f);gl.drawBuff
 function shade(j,f,B,D){const M=f.M,TS=B.TS,J=JIT.map(d=>mulT(M,...d));gl.disable(gl.BLEND);depths(j,DS,J);const JF=new Float32Array(J.flat());
  const com=u=>{gl.useProgram(u.p);bind(0,DK.t,gl.TEXTURE_2D_ARRAY);bind(1,DS.t,gl.TEXTURE_2D_ARRAY);gl.uniform1i(u.tK,0);gl.uniform1i(u.tS,1);gl.uniform4fv(u.D,DIR);gl.uniform3fv(u.J,JF);gl.uniform3fv(u.c,j.c);gl.uniform1f(u.r,j.r);gl.uniformMatrix3fv(u.M,true,M)};
  gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,D.S);gl.viewport(f.su,f.sv,f.sW,f.sH);com(pShadow);gl.uniform4f(pShadow.o,f.sx,f.sz,f.su,f.sv);gl.uniform1f(pShadow.sd,f.sd);gl.bindVertexArray(VAO0);gl.drawArrays(gl.TRIANGLES,0,3);
- const S=cl(floor(TS/max(f.w,f.h)),1,+(Q.get('ss')||3)),W=f.w*S,Hh=f.h*S;gl.bindFramebuffer(gl.FRAMEBUFFER,B.f);gl.viewport(0,0,W,Hh);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const u=pBake;com(u);bind(2,D.SH);gl.uniform1i(u.tG,2);gl.uniform4f(u.g,f.sx,f.sz,f.su,f.sv);gl.uniform2f(u.gs,f.sW,f.sH);gl.uniform1f(u.sd,f.sd);gl.uniform4f(u.w,f.x0,f.y0,f.w/f.k,f.h/f.k);gl.uniform1f(u.zr,f.zr);gl.uniform3fv(u.paint,FIT.paint);gl.bindVertexArray(j.vao);
+ const S=cl(floor(TS/max(f.w,f.h)),1,+(Q.get('ss')||3)),W=f.w*S,Hh=f.h*S;gl.bindFramebuffer(gl.FRAMEBUFFER,B.f);gl.viewport(0,0,W,Hh);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const u=pBake;com(u);bind(2,D.SH);gl.uniform1i(u.tG,2);gl.uniform4f(u.g,f.sx,f.sz,f.su,f.sv);gl.uniform2f(u.gs,f.sW,f.sH);gl.uniform1f(u.sd,f.sd);gl.uniform4f(u.w,f.x0,f.y0,f.w/f.k,f.h/f.k);gl.uniform1f(u.zr,f.zr);gl.uniform3fv(u.paint,FIT.paint);gl.uniform1f(u.dirt,[.12,1,2.4][CARS[FIT.car].look.dirt]);gl.bindVertexArray(j.vao);
  // very large frames go in strips, so no single draw holds the GPU for long
  const n=ceil(Hh/900);if(n<2)gl.drawElements(gl.TRIANGLES,j.n,gl.UNSIGNED_INT,0);else{gl.enable(gl.SCISSOR_TEST);for(let i=0;i<n*3;i++){gl.scissor(0,floor(i*Hh/n/3),W,ceil(Hh/n/3));gl.drawElements(gl.TRIANGLES,j.n,gl.UNSIGNED_INT,0);gl.flush()}gl.disable(gl.SCISSOR_TEST)}
  gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,D.A);gl.viewport(f.u,f.v,f.w,f.h);gl.useProgram(pDown.p);B.t.forEach((x,i)=>bind(i,x));gl.uniform1i(pDown.a,0);gl.uniform1i(pDown.b,1);gl.uniform1i(pDown.c,2);gl.uniform2f(pDown.o,f.u,f.v);gl.uniform1i(pDown.S,S);gl.bindVertexArray(VAO0);gl.drawArrays(gl.TRIANGLES,0,3)}
 // render every frame of some jobs, as many per batch as the GPU finishes comfortably
-async function shoot(jobs,on,pose_){const B=kit(1024),D={A:fA,S:fS,SH},total=jobs.reduce((a,j)=>a+j.fr.length,0);let done=0,last=performance.now(),budget=1;
- for(const j of jobs){if(pose_)upload(j,pose([j.parts()]));depths(j,DK,KD);for(const f of j.fr){shade(j,f,B,D);done++;if(done%budget===0){on(done,total,f);await gpu();const now=performance.now(),e=now-last;budget=cl(round(budget*(e<40?1.6:e>90?.6:1)+.2),1,48);last=now}}drop(j)}B.free();FIT.key=fitKey()}
-const fitKey=()=>FIT.up.join()+'|'+FIT.paint.join();
+async function shoot(jobs,on,pose_){const key=fitKey();const B=kit(1024),D={A:fA,S:fS,SH},total=jobs.reduce((a,j)=>a+j.fr.length,0);let done=0,last=performance.now(),budget=1;
+ for(const j of jobs){if(pose_)upload(j,pose([j.parts()]));depths(j,DK,KD);for(const f of j.fr){shade(j,f,B,D);done++;if(done%budget===0){on(done,total,f);await gpu();const now=performance.now(),e=now-last;budget=cl(round(budget*(e<40?1.6:e>90?.6:1)+.2),1,48);last=now}}drop(j)}B.free();FIT.key=key}
+const fitKey=()=>FIT.car+'|'+FIT.up.join()+'|'+FIT.paint.join()+'|'+Object.values(CARS[FIT.car].look).join();
 const refit=async on=>{if(FIT.key!==fitKey())await shoot(JOBS.filter(j=>j.name==='car'||j.name==='gun'),on,1)};
 async function bake(){const go=$('go');let all=[],n=0;
  for(const j of JOBS){const P=pose([j.parts()]);upload(j,P);let V=P.V;if(j.all){const A=j.all().map(p=>pose([p]).V);V=new Float32Array(A.reduce((a,v)=>a+v.length,0));let o=0;for(const v of A){V.set(v,o);o+=v.length}}j.fr=rects(j,V);all.push(...j.fr);(SPR[j.name]=SPR[j.name]||[]).push(...j.fr);j.tri=j.n/3;go.textContent=`Modelling ${++n} of ${JOBS.length}`;await idle()}
@@ -55,10 +55,10 @@ async function bake(){const go=$('go');let all=[],n=0;
  return{tris:JOBS.map(j=>[j.name,j.tri|0,j.fr.length]),frames:all.length,atlas:[AW,ah],shadow:[SW,sh],scale:km}}
 let FX;
 // the garage still: car and gun together, one large frame per turn, kept in its own textures
-let HE=null;const hero={open(yaw){const n=coarse?900:1024,A=[0,1,2].map(()=>rgba8(n,n)),sh=tex(1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE);HE={n,A,sh,D:{A:fbo(A),S:fbo([sh]),SH:sh},B:kit(coarse?1024:2048),j:null};this.model();this.turn(yaw)},
- model(){if(HE.j)drop(HE.j);HE.j={name:'hero',sd:56};HE.P=pose([carParts(FIT.up),at(cat(pose2(gunParts(FIT.up))),.02,2.0,.05,HE.aim||0)]);upload(HE.j,HE.P);depths(HE.j,DK,KD)},
+let HE=null;const hero={open(yaw,n=coarse?900:1024){const A=[0,1,2].map(()=>rgba8(n,n)),sh=tex(1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE);HE={n,A,sh,D:{A:fbo(A),S:fbo([sh]),SH:sh},B:kit(coarse?1024:2048),j:null};this.model();this.turn(yaw)},
+ model(){if(HE.j)drop(HE.j);HE.j={name:'hero',sd:56};HE.P=pose([carParts(FIT.up),at(cat(pose2(gunParts(FIT.up))),...[.02,...CARS[FIT.car].gun],HE.aim||0)]);upload(HE.j,HE.P);depths(HE.j,DK,KD)},
  turn(yaw){HE.yaw=yaw;HE.j.views=[rotM(yaw)];const f=rects(HE.j,HE.P.V)[0];f.k=min(HE.n/f.ww,HE.n/f.hh,170)*.99;f.w=ceil(f.ww*f.k);f.h=ceil(f.hh*f.k);f.u=f.v=f.su=f.sv=0;f.sW=min(f.sW,1024);f.sH=min(f.sH,1024);HE.f=f;shade(HE.j,f,HE.B,HE.D)},
- show(){const o=rs;rs=1;preview(HE.f,innerWidth<innerHeight?9.5:7.4,[HE.A[0],HE.A[1],HE.sh]);rs=o},
+ show(z=innerWidth<innerHeight?9.5:7.4){const o=rs;rs=1;preview(HE.f,z,[HE.A[0],HE.A[1],HE.sh]);rs=o},
  close(){drop(HE.j);HE.B.free();for(const t of[...HE.A,HE.sh])gl.deleteTexture(t);gl.deleteFramebuffer(HE.D.A);gl.deleteFramebuffer(HE.D.S);HE=null}};
 
 // ───────── world height: seamless 1024 m tile ─────────

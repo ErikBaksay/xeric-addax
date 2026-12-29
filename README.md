@@ -4,7 +4,7 @@
 
 A top-down desert driving and base-defence game by [ErikBaksay](https://github.com/ErikBaksay).
 
-By day, drive a lifted off-road grand tourer over the dunes, collect scrap, raid monster nests, upgrade the car and fortify the oasis. By night, shoot and run over whatever comes for the water.
+By day, drive one of five lifted off-road cars over the dunes, collect scrap, raid monster nests, upgrade the car and fortify the oasis. By night, shoot and run over whatever comes for the water.
 
 ## Play
 
@@ -25,6 +25,20 @@ Open `index.html` in a current desktop or phone browser with WebGL2. There is no
 | P / M | Pause / mute |
 
 On a phone, use the on-screen stick and buttons.
+
+## Cars
+
+All five are original designs. Pick one on the title screen or swap in the garage for free. Upgrades carry over.
+
+The garage's Looks tab changes paint, bonnet, load, wheels and dirt for free. Each car keeps its own look.
+
+| Car | Type | Best at |
+| --- | --- | --- |
+| Erg | Fastback | Fastest over open sand |
+| Majlis | Luxury SUV | Takes 25% less damage |
+| Wadi | Square 4x4 | Grips and climbs best |
+| Dhow | Pickup | Hauls 30% more scrap |
+| Sabkha | Steel wedge | Rams 60% harder |
 
 ## How it is made
 

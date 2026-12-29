@@ -45,27 +45,76 @@ float skyL(vec3 d){return mix(1.25,.82,sat(d.y))*(1.+.35*dot(d,SL));}`;
 const pShadow=prog(FST,VIS+`uniform vec4 o;uniform float sd;out vec4 f;void main(){vec3 P=vec3(o.x+(gl_FragCoord.x-o.z)/sd,0.,o.y+(gl_FragCoord.y-o.w)/sd);vec3 p=P*M;float s=0.,a=0.,w=0.;for(int i=0;i<SUNS;i++)s+=vis(tS,J[i],float(i),p,.004);
  for(int i=0;i<K;i++){vec3 d=M*D[i].xyz;float k=max(d.y,0.)*skyL(d);a+=k*vis(tK,D[i].xyz,float(i),p,.006);w+=k;}f=vec4(s/float(SUNS),a/w,1.,1.);}`);
 const MATS=`
-const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;vec3 alb,emi;float ro,me,cc,bmp,bs;
+const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;vec3 alb,emi;float ro,me,cc,bmp,bs;
 float ln(float d,float w){return 1.-smoothstep(w*.4,w,abs(d));}
 void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.);emi=vec3(0);me=0.;cc=0.;bmp=0.;bs=8.;ro=.6;float dust=0.;float up=sat(n.y);
- if(id==0){ // coach paint, glass and trim, all painted from position
-  float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;
+ if(id==0||id>30){ // coach paint, glass and trim, all painted from position
+  float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;float cut=0.,gls=0.,trim=0.,gr=0.,nx=abs(n.x);
+  if(id==0){
   float cab=step(1.335,y);float wc=.80-.42*(y-1.25);
   float ws=smoothstep(.0,.015,min(min(z-.36+ax*ax*.16,1.02-z-ax*ax*.14),min(wc-.075-ax,y-1.335)));
   float rw=smoothstep(.0,.015,min(min(-.98-z-ax*ax*.1,z+1.72),min(.60-ax-.10*sat(-z-1.),y-1.35)));
   float top=1.735-.42*pow(sat((z+.12)/.78),2.)-.36*pow(sat((-.12-z)/1.02),2.);
   float sd=min(min(top-y,y-1.365),min(z+1.12,.70-z))*step(.42,abs(n.x));float sg=smoothstep(.0,.012,sd)*cab*(1.-ln(z+.18,.022));
-  float trim=cab*step(.42,abs(n.x))*(1.-smoothstep(.0,.03,abs(sd+.012)));
-  float gls=max(max(ws,rw)*step(abs(n.x),.80),sg);
-  float cut=0.;cut=max(cut,ln(ax-.60-.05*(z-1.5),.022)*step(.93,z)*step(z,2.16)*step(.5,n.y));cut=max(cut,ln(z-2.16,.02)*step(ax,.62)*step(.4,n.y));cut=max(cut,ln(z-.80,.022)*step(.55,ax)*step(y,1.32));cut=max(cut,ln(z+.62,.022)*step(.7,ax)*step(y,1.32));cut=max(cut,ln(z+1.86,.02)*step(ax,.62)*step(.3,n.y));cut=max(cut,ln(ax-.62,.018)*step(z,-1.86)*step(.3,n.y));
+  trim=cab*step(.42,abs(n.x))*(1.-smoothstep(.0,.03,abs(sd+.012)));
+  gls=max(max(ws,rw)*step(abs(n.x),.80),sg);
+  cut=max(cut,ln(ax-.60-.05*(z-1.5),.022)*step(.93,z)*step(z,2.16)*step(.5,n.y));cut=max(cut,ln(z-2.16,.02)*step(ax,.62)*step(.4,n.y));cut=max(cut,ln(z-.80,.022)*step(.55,ax)*step(y,1.32));cut=max(cut,ln(z+.62,.022)*step(.7,ax)*step(y,1.32));cut=max(cut,ln(z+1.86,.02)*step(ax,.62)*step(.3,n.y));cut=max(cut,ln(ax-.62,.018)*step(z,-1.86)*step(.3,n.y));
   cut=max(cut,ln(y-1.02+.03*z,.016)*step(.85,ax)*step(z,.8)*step(-.62,z)*.5);
   float vent=step(abs(ax-.33),.12)*step(abs(z-1.38),.17)*step(.6,n.y);cut=max(cut,vent*step(.45,fract(z*17.)));
+  gr=step(max(ax-.38,abs(y-.985)-.17),0.)*step(.55,n.z);
+  }else if(id==34){ // folded metal: long angular side glass, plain door cuts, dark lower edge
+  float u=y-1.40,zf=1.16-(y-1.36)*1.70;float sd=min(min(1.93-.13-y,u),min(zf-.16-z,1.93+.37*(z+.85)-.17-y))*step(.4,nx);
+  float ws=smoothstep(.0,.012,min(min(y-1.42,1.93-.055-y),.985-.62*(y-1.27)-.07-ax))*step(.3,n.z)*step(nx,.4)*step(z,1.3);
+  float bk=smoothstep(.0,.012,min(.47-ax,min(-.93-z,z+2.02)))*step(n.z,-.15)*step(.5,n.y);
+  gls=max(max(ws,bk),smoothstep(.0,.012,sd)*(1.-ln(z+.02+.25*u,.030)));
+  float sidef=step(.6,nx)*step(y,1.40)*step(.74,y);cut=max(ln(z-.84+.3*(y-1.27),.022),max(ln(z-.0,.022),ln(z+.86-.3*(y-1.27),.022)))*sidef;
+  cut=max(cut,ln(ax-.70+.10*(z-1.2),.020)*step(.5,n.y)*step(1.2,z));cut=max(cut,ln(z-1.21,.024)*step(ax,.72)*step(.4,n.y)*step(y,1.4));cut=max(cut,step(n.z,-.6)*max(ln(y-1.06,.018),ln(ax-.78,.018)*step(1.06,y)));
+  me=.95;ro=.24;cc=0.;alb*=1.12+.05*n3(vec3(q.x*(nx>.5?2.:70.),q.y*60.,q.z*1.5));if(y<.80){alb=vec3(.022);me=0.;ro=.7;}
+  gr=step(max(ax-.52,abs(y-.90)-.055),0.)*step(1.8,z);
+  }else{ // belt line, roof, foot and slope of the windscreen, then the rear end of the side glass
+  vec4 k=id==31?vec4(1.46,1.99-(z>.05?.05*(z-.05)*(z-.05):.07*(.05-z)*(.05-z)/4.84),1.16,1.30):id==32?vec4(1.46,2.1,.98,.30):vec4(1.38,1.93,1.02,.98);float u=y-k.x,cab=step(.02,u);
+  float wc=id==31?.868-.30*u-.05*smoothstep(.2,2.3,-z):id==32?.89-.10*u:.86-.24*u,zf=k.z-u*k.w,zr=id==31?-2.12+u*.50:id==32?-2.04:-.60;
+  float sd=min(min(k.y-.12-y,u-.05),min(zf-.12-z,z-zr))*step(.5,nx)*step(ax,1.),pl=id==31?max(ln(z-.02,.045),ln(z+1.05,.075)):id==32?max(ln(z-.02,.07),ln(z+.98,.13)):ln(z-.06,.06);
+  float sg=smoothstep(.0,.012,sd)*cab*(1.-pl);
+  float ws=smoothstep(.0,.012,min(min(u-.05,k.y-.085-y),wc-.065-ax))*step(.2,n.z)*step(nx,.6)*step(.2,z);
+  float rw=smoothstep(.0,.012,min(min(u-.07,k.y-.15-y),wc-.13-ax))*step(n.z,-.45);
+  gls=max(max(ws,rw)*cab,sg);trim=cab*step(.5,nx)*step(ax,1.)*(1.-smoothstep(.0,.026,abs(sd+.012)))*(id==31?1.:0.);
+  // shut lines: doors, bonnet, tailgate
+  float sidef=step(.6,nx)*step(y,k.x)*step(.74,y),d0=id==33?.86:.82,d2=id==31?-1.02:id==32?-.92:-.66;
+  cut=max(cut,max(ln(z-d0,.022),max(ln(z-.03,.022),ln(z-d2,.022)))*sidef);cut=max(cut,ln(y-1.17,.014)*step(z,.8)*step(d2,z)*step(.6,nx)*.45);
+  float bn=step(.5,n.y)*step(k.z-.02,z);cut=max(cut,ln(ax-(id==32?.63:.70),.022)*bn);cut=max(cut,ln(z-k.z-.03,.03)*step(ax,.72)*step(.4,n.y));
+  cut=max(cut,step(abs(ax-.28),.09)*step(abs(z-1.14),.05)*bn*step(.4,fract(z*30.)));
+  float tl=step(n.z,-.6)*step(z,-2.);cut=max(cut,tl*ln(ax-.70,.02)*step(.80,y)*step(y,1.42));cut=max(cut,tl*ln(y-.86,.018)*step(ax,.70));
+  // handles
+  float hd=step(abs(y-1.24),.016)*sidef*step(min(abs(z-.16),abs(z-d2-.17)),.07);
+  if(id==31){ // dark sill, bright strip along the doors, glass roof panel, dark lamp housings, black behind the grille blades
+   if(y<.80&&nx>.3){alb=vec3(.02);ro=.3;}
+   trim=max(trim,smoothstep(.022,.017,abs(y-.865))*step(.5,nx)*step(abs(z+.08),.80)*step(.75,y));
+   gls=max(gls,step(.8,n.y)*step(1.75,y)*smoothstep(.0,.012,min(.50-ax,.62-abs(z+.55))));
+   float lm=max(abs(y-1.125-.05*(ax-.5))-.075+.05*(ax-.5),max(.505-ax,1.6-z));if(lm<0.){alb=vec3(.012);ro=.12;}
+   float gw=.46+.2*(y-1.005);gr=step(pow(ax/gw,4.)+pow(abs(y-1.005)/.2,4.),1.)*step(1.6,z);
+  }else if(id==32){ // pale roof, black lower edge
+   if(y>k.y-.13&&gls<.5&&ax<1.)alb=vec3(.58,.55,.47);if(y<.86){alb=vec3(.028);ro=.7;cc=0.;me=0.;}
+   gr=step(max(ax-.60,abs(y-1.13)-.125),0.)*step(.6,n.z);
+  }else{ // black lower edge, two pale side stripes, rubber bed liner
+   if(y<.84){alb=vec3(.028);ro=.7;cc=0.;me=0.;}
+   float st=step(.6,nx)*max(smoothstep(.028,.022,abs(y-1.09)),smoothstep(.014,.009,abs(y-1.02)));alb=mix(alb,vec3(.56,.44,.26),st);
+   if(z<-.80&&z>-2.56&&ax<.80&&y<1.425){alb=vec3(.030)*(.8+.5*f);ro=.85;cc=0.;me=0.;cut=step(.72,fract(q.x*9.+.14))*step(.6,n.y)*.5;dust+=.22*f;gls=0.;}
+   gr=step(max(ax-.52,abs(y-1.06)-.15),0.)*step(.6,n.z);}
+  if(hd>.5){alb=vec3(.5);me=.9;ro=.25;cut=0.;}
+  }
   alb*=1.-cut*.9;cc*=1.-cut;
-  float wear=smoothstep(.62,.72,g+.16*step(.9,abs(n.z)));alb=mix(alb,vec3(.10,.085,.07),wear*.45);
-  if(gls>.5){alb=vec3(.008,.010,.011);ro=.06;me=0.;cc=1.4;dust-=.12;}
+  float wear=smoothstep(.62,.72,g+.16*step(.9,abs(n.z)));alb=mix(alb,vec3(.10,.085,.07),wear*(id==31?.04:id==34?.0:.45));
+  if(gls>.5){alb=vec3(.008,.010,.011);ro=.06;me=0.;cc=1.4;dust-=id==31?.10:.12;}
   if(trim>.5&&gls<.5){alb=vec3(.72);me=1.;ro=.16;cc=0.;}
-  float gr=step(max(abs(ax)-.38,abs(y-.985)-.17),0.)*step(.55,n.z);if(gr>.5){vec2 m=abs(fract(vec2(q.x+y,q.x-y)*13.)-.5);alb=mix(vec3(.01),vec3(.5),step(.36,max(m.x,m.y)));me=.8;ro=.3;cc=0.;}
-  dust+=smoothstep(1.15,.62,y)*.62*smoothstep(.10,.75,f)+up*.16*smoothstep(.30,.80,f*.75+h*.25)+up*.07+.55*smoothstep(.9,.62,abs(abs(z)-1.45))*smoothstep(1.02,.7,y);
+  if(gr>.5){vec3 bg=vec3(.01);float w;if(id==0){vec2 m=abs(fract(vec2(q.x+y,q.x-y)*13.)-.5);w=step(.36,max(m.x,m.y));}
+   else if(id==31||id==34)w=0.;
+   else if(id==32)w=step(.52,fract(y*17.));else w=max(step(abs(abs(y-1.06)-.055),.022),step(.80,fract(q.x*14.))*.25);
+   alb=mix(bg,vec3(.5),w);me=.8;ro=.3;cc=0.;}
+  dust+=smoothstep(1.15,.62,y)*.62*smoothstep(.10,.75,f)+up*.16*smoothstep(.30,.80,f*.75+h*.25)+up*.07+.55*smoothstep(.9,.62,abs(abs(z)-1.45))*smoothstep(1.02,.7,y);if(id==31||id==34){ // an even film, streaked along the car, thicker low down and behind the wheels; wiped arcs on the SUV's windscreen
+   float st=n3(vec3(P.x*13.,P.y*13.,P.z*1.6)),lo=smoothstep(1.30,.62,P.y+.10*(f-.5)),fan=smoothstep(.95,.45,abs(abs(P.z+.30)-1.45))*smoothstep(1.35,.80,P.y);
+   dust=.01+lo*lo*(.34+.26*st)+fan*(.14+.16*st)+up*(.008+.032*st)+.12*step(n.z,-.5)*st;
+   if(gls>.5)dust=id==31&&n.z>.2&&z>.3?mix(.30,.03,smoothstep(.50,.46,length(vec2(ax-.34,y-1.30)))):dust*.6;}dust=min(dust*(dirt>1.&&(id==31||id==34)?dirt*1.9:dirt),.85);
  }else if(id==1){alb=vec3(.022);ro=.48;bmp=.12;bs=60.;dust=up*.22*smoothstep(.35,.7,f)+.05;alb=mix(alb,vec3(.16,.07,.035),smoothstep(.64,.74,g)*.7);}
  else if(id==2){alb=vec3(.026,.025,.024);ro=.85;bmp=.2;bs=30.;dust=.16+.42*smoothstep(.35,.7,f);}
  else if(id==3){alb=vec3(.62,.61,.60);me=1.;ro=.22;dust=.10+.25*smoothstep(.5,.75,f);}
@@ -95,7 +144,7 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
  else if(id==27){float w=smoothstep(.46,.5,abs(fract((q.x+q.y+q.z)*2.1)-.5)*2.);alb=mix(vec3(.62,.36,.030),vec3(.03),w);alb=mix(alb,vec3(.20,.095,.05),smoothstep(.60,.70,g+.06*h));ro=.5;dust=up*.35*smoothstep(.35,.7,f)+.05;}
  else if(id==28||id==29||id==30){vec3 k=id==28?vec3(.10,.19,.20):id==29?vec3(.50,.30,.10):vec3(.40,.37,.31);float cr=.5+.5*sin((q.x+q.z)*48.);float t=smoothstep(.50,.66,f*.55+g*.5+.10*smoothstep(.6,.0,P.y));alb=mix(k*(.8+.4*f),mix(vec3(.19,.075,.03),vec3(.32,.14,.06),h),t)*mix(.50,1.12,cr);ro=mix(.5,.9,t);me=.12*(1.-t);bmp=.12;bs=26.;dust=up*.4*f+smoothstep(.5,.0,P.y)*.35;}
  else{alb=vec3(.45,.02,.015);ro=.1;cc=1.5;emi=vec3(.3);}
- dust=sat(dust);alb=mix(alb,SAND*(.85+.3*h),dust);ro=mix(ro,.95,dust);me*=1.-dust;cc*=1.-dust;}
+ dust=sat(dust);alb=mix(alb,(id==31?vec3(.50,.40,.29):SAND)*(.85+.3*h),dust);ro=mix(ro,.95,dust);me*=1.-dust;cc*=1.-dust;}
 `;
 const pBake=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 b;layout(location=2)in vec3 l;layout(location=3)in float m;uniform mat3 M;uniform vec4 w;uniform float zr;out vec3 Pm,Pw,Nw,Lc;flat out float id;
 void main(){Pm=a;Pw=M*a;Nw=M*b;Lc=l;id=m;vec2 s=vec2(Pw.x,Pw.y*CP-Pw.z*SP);gl_Position=vec4((s-w.xy)/w.zw*2.-1.,-(Pw.y*SP+Pw.z*CP)/zr,1.);}`,
