@@ -46,3 +46,7 @@ The only image files are the icons.
 ```
 
 It joins the source files into `index.html`. Node.js is optional and only used for a syntax check.
+
+## Copyright
+
+© 2026 Erik Baksay. All rights reserved.
