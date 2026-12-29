@@ -10,7 +10,7 @@ const runUp=g=>{const[u,v]=lane(g,C.x,C.z),k=u<-22&&abs(v)<13||u>-22&&u<4&&abs(v
 let JH=0,JT=0;
 // leaving the ground; by=1 when something threw the car, which earns nothing
 function lift(by=0){Object.assign(C,{jd:0,jw:0,jk:0,jn:by,jg:null});if(by)return;C.jg=GATES.find(g=>{const[u,v]=lane(g,C.x,C.z);return abs(u)<11&&abs(v)<6.5&&C.vx*g.s+C.vz*g.c>C.sp*.75})||null;
- if(C.sp>15){const s=sin(C.yaw),c=cos(C.yaw);for(let i=0;i<8;i++){const q=i&1?-.9:.9;dust(C.x+q*c-s*(1+i*.25),C.y,C.z-q*s-c*(1+i*.25),C.vx*.35,C.vz*.35,.7,.6)}}}
+ if(C.sp>15){const s=sin(C.yaw),c=cos(C.yaw);for(let i=0;i<8;i++){const q=i&1?-.9:.9;dust(C.x+q*c-s*(1+i*.25),C.y,C.z-q*s-c*(1+i*.25),C.vx*.35,C.vz*.35,.7,.6,dstC())}}}
 // steering in the air turns the car a little, with the handbrake it spins; on touch, pull the stick back to spin
 function airTurn(dt){let k=C.st,sp=inp.hb;if(tch.on&&hypot(tch.sx,tch.sy)>.5){let e=atan2(tch.sx,tch.sy)-atan2(C.vx,C.vz);e-=TAU*round(e/TAU);if(abs(e)>2.2){sp=1;k=C.jw?sign(C.jw):sign(e)}}
  if(abs(k)>.1)C.w+=(k*(sp?6.8:1.7)-C.w)*min(1,dt*(sp?5:2));else C.w*=1-dt*.4;C.jd+=C.sp*dt;C.jw+=C.w*dt}

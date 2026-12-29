@@ -23,6 +23,7 @@ Open `index.html` in a current desktop or phone browser with WebGL2. There is no
 | Z | Undo while building |
 | G | Garage |
 | R | Repair |
+| H | Horn |
 | N | Skip to night |
 | P / M | Pause / mute |
 
@@ -36,7 +37,7 @@ Hit a crest fast and the car flies. Long flights and full spins pay scrap, a sof
 
 All five are original designs. Pick one on the title screen or swap in the garage for free. Upgrades carry over.
 
-The garage's Looks tab changes paint, bonnet, load, wheels and dirt for free. Each car keeps its own look.
+The garage changes every car's looks for free, and none of it affects how the car drives. Body has the bonnet, load, wheels, dirt, roof, bumper, trophies and flag. Paint has colours, patterns, finishes and a name or number of your own. Effects has headlights, tyre tracks, dust, nitro flame and horn. Each car keeps its own look.
 
 | Car | Type | Best at |
 | --- | --- | --- |
@@ -50,7 +51,7 @@ The garage's Looks tab changes paint, bonnet, load, wheels and dirt for free. Ea
 
 Up to six runs are kept in your browser, and Continue picks up the last one you played. A run is saved every dawn and dusk and whenever you stop during the day. If the oasis falls, that run is over.
 
-Trophies, records, relics, each car's history, its looks and the sound setting last through every run. Some trophies unlock paint, wheels or something for the bonnet. Swallowers leave relics, which buy small permanent boosts. A backup code carries everything to another browser.
+Trophies, records, relics, each car's history, its looks and the sound setting last through every run. Some trophies unlock a special look, such as a paint, a bumper or a horn. Swallowers leave relics, which buy small permanent boosts. A backup code carries everything to another browser.
 
 ## How it is made
 

@@ -44,14 +44,38 @@ float vis(sampler2DArrayShadow t,vec3 d,float l,vec3 p,float b){vec3 u,v;basis(d
 float skyL(vec3 d){return mix(1.25,.82,sat(d.y))*(1.+.35*dot(d,SL));}`;
 const pShadow=prog(FST,VIS+`uniform vec4 o;uniform float sd;out vec4 f;void main(){vec3 P=vec3(o.x+(gl_FragCoord.x-o.z)/sd,0.,o.y+(gl_FragCoord.y-o.w)/sd);vec3 p=P*M;float s=0.,a=0.,w=0.;for(int i=0;i<SUNS;i++)s+=vis(tS,J[i],float(i),p,.004);
  for(int i=0;i<K;i++){vec3 d=M*D[i].xyz;float k=max(d.y,0.)*skyL(d);a+=k*vis(tK,D[i].xyz,float(i),p,.006);w+=k;}f=vec4(s/float(SUNS),a/w,1.,1.);}`);
-const MATS=`
-const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;uniform vec2 past;vec3 alb,emi;float ro,me,cc,bmp,bs;
+// emblems for the flag, drawn from distances: star, sun, horns, checks
+const EMB=`float emb(vec2 u,int e){vec2 p=(u-.5)*vec2(3.2,2.);float r=length(p);
+ if(e==1){float a=atan(p.x,p.y),s=1.2566;a=abs(mod(a+s*.5,s)-s*.5);vec2 q=r*vec2(cos(a),sin(a)),A=vec2(.74,0.),B=.30*vec2(cos(s*.5),sin(s*.5));vec2 d=B-A,w=q-A;return smoothstep(-.02,.02,d.x*w.y-d.y*w.x>0.?.03:-.03);}
+ if(e==2)return max(smoothstep(.33,.30,r),smoothstep(.42,.45,r)*smoothstep(.74,.70,r)*smoothstep(.1,.3,cos(atan(p.y,p.x)*8.)));
+ if(e==3){float t=(p.y+.74)/1.5,x=abs(p.x);float c=.09+.40*t+.075*sin(t*11.);return smoothstep(.02,.0,abs(x-c)-.085*(1.12-t))*step(0.,t)*step(t,1.);}
+ if(e==4)return mod(floor(u.x*6.)+floor(u.y*4.),2.);return 0.;}
+vec3 cloth(vec2 u,int e,vec3 c){float l=dot(c,vec3(.3,.6,.1));return mix(c,l>.16?vec3(.022,.018,.016):vec3(.62,.55,.42),emb(u,e))*(.9+.1*sin(u.x*90.)*sin(u.y*60.));}
+`;
+const MATS=EMB+`
+const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;uniform vec2 past;
+// looks: pattern, finish, where the number goes (1 roof, 2 bonnet, 4 brass plate), emblem; second colour; flag colour; number boxes as middle z, half width, half length
+uniform vec4 pt;uniform vec3 p2,fc,nr,nb;uniform vec2 fp;uniform sampler2D tN;vec3 alb,emi;float ro,me,cc,bmp,bs;
 float ln(float d,float w){return 1.-smoothstep(w*.4,w,abs(d));}
 // three claws dragged across the paint: middle, direction, length
 float claw(vec2 p,vec2 c,float a,float l){p-=c;p=vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));p.y+=.10*p.x*p.x/l+.012*sin(p.x*31.);float r=0.;for(int i=-1;i<2;i++){float o=float(i),k=clamp(1.-abs(p.x+o*.05)/(l*(1.-.15*abs(o))),0.,1.);r=max(r,step(.001,k)*(1.-smoothstep(.010,.024,abs(p.y-o*.085)/max(sqrt(k),.05))));}return r;}
+float lum(vec3 c){return dot(c,vec3(.3,.6,.1));}
+float txt(vec2 u){return max(abs(u.x),abs(u.y))<1.?texture(tN,u*.5+.5).r:0.;}
+float box2(vec2 p,vec2 h,float r){vec2 d=abs(p)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.);emi=vec3(0);me=0.;cc=0.;bmp=0.;bs=8.;ro=.6;float dust=0.;float up=sat(n.y);
  if(id==0||id>30&&id<40){ // coach paint, glass and trim, all painted from position
-  float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;float cut=0.,gls=0.,trim=0.,gr=0.,nx=abs(n.x);
+  float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;float cut=0.,gls=0.,trim=0.,gr=0.,nx=abs(n.x),pm=0.;
+  int pk=int(pt.x+.5),fk=int(pt.y+.5),np=int(pt.z+.5);float grn=.9+.3*h13(floor(q*90.));
+  if(pk==1)pm=step(nx,.62)*max(step(.075,ax)*step(ax,.27),step(.315,ax)*step(ax,.345));
+  else if(pk==2){float b=1.12+.03*sin(z*1.2);pm=max(step(y,b),step(id==0?1.50:1.58,y));float l=abs(y-b-.020);alb*=1.-.85*step(l,.011)*step(.4,nx);}
+  else if(pk==3){vec3 w=q+.10*vec3(f,g,f);float a=fb(w*vec3(1.5,1.5,.95)+3.),b=fb(w*vec3(1.6,1.6,1.05)+21.),c=fb(w*vec3(1.9,1.9,1.2)+47.);vec3 m=vec3(.37,.255,.145);m=mix(m,vec3(.54,.43,.29),smoothstep(.50,.505,c));m=mix(m,vec3(.135,.080,.042),smoothstep(.53,.535,a));float k=smoothstep(.55,.555,b);alb=mix(m*grn,alb,k);pm=1.-k;}
+  else if(pk==4){float s=z+.55*(y-1.2)-.30*ax,b=(s+1.72)/.17,fd=1.-.55*smoothstep(.50,.66,g*.6+h*.4);alb=mix(alb,vec3(lum(alb))*.8+.10,.38);if(b>0.&&b<3.)alb=mix(alb,(b<1.?p2:b<2.?vec3(.52,.13,.025):vec3(.030,.10,.115))*grn,step(.07,fract(b))*fd);float b2=(z+.35*ax-2.02)/.13;if(b2>0.&&b2<2.&&n.y>.3)alb=mix(alb,(b2<1.?vec3(.52,.13,.025):p2)*grn,step(.08,fract(b2))*fd);}
+  if(pk==1||pk==2)alb=mix(alb,p2*grn,pm);
+  // names and numbers: painted straight on, or on a pale panel where a pattern would swallow them
+  float ink=0.,brs=0.;if(np>0&&n.y>.35){for(int i=0;i<2;i++)if((np&(i+1))>0){vec3 B=i==0?nr:nb;vec2 v=vec2(-q.x,q.z-B.x);if((i==0)!=(y>(id==0?1.44:1.5)))continue;if(i==1)v=-v;float d=box2(v,B.yz+vec2(.035,pk==1?.10:.035),.06);if(pk>0&&d<0.){alb=pk==4?vec3(.60,.57,.50)*grn:paint*grn;pm=pk==4?1.:0.;}ink=max(ink,txt(vec2(v.x,-v.y)/B.yz));}
+   if((np&4)>0&&y<1.5){vec2 v=vec2(q.x,nb.x-q.z);float d=box2(v,nb.yz+.03,.03);if(d<0.){brs=1.;ink=max(txt(vec2(v.x,-v.y)/nb.yz),step(-.017,d)*step(d,-.008));}}}
+  if(pk==4&&nx>.6){vec2 v=vec2(-z*sign(q.x)+.36*sign(q.x),y-1.07);float d=length(v)-.165;if(d<0.){alb=vec3(.60,.57,.50)*grn;pm=1.;ink=txt(vec2(v.x,-v.y)/vec2(.115,.095));}}
+  vec3 nc=pk==4||brs>.5?vec3(.025):max(lum(p2),lum(paint))+.05<2.4*(min(lum(p2),lum(paint))+.05)?(lum(paint)>.2?vec3(.02):vec3(.62,.58,.50)):p2;alb=mix(alb,nc*grn,ink);pm=max(pm,ink);vec3 a0=alb;
   if(id==0){
   float cab=step(1.335,y);float wc=.80-.42*(y-1.25);
   float ws=smoothstep(.0,.015,min(min(z-.36+ax*ax*.16,1.02-z-ax*ax*.14),min(wc-.075-ax,y-1.335)));
@@ -96,15 +120,22 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
    float lm=max(abs(y-1.125-.05*(ax-.5))-.075+.05*(ax-.5),max(.505-ax,1.6-z));if(lm<0.){alb=vec3(.012);ro=.12;}
    float gw=.46+.2*(y-1.005);gr=step(pow(ax/gw,4.)+pow(abs(y-1.005)/.2,4.),1.)*step(1.6,z);
   }else if(id==32){ // pale roof, black lower edge
-   if(y>k.y-.13&&gls<.5&&ax<1.)alb=vec3(.58,.55,.47);if(y<.86){alb=vec3(.028);ro=.7;cc=0.;me=0.;}
+   if(pk==0&&y>k.y-.13&&gls<.5&&ax<1.)alb=vec3(.58,.55,.47);if(y<.86){alb=vec3(.028);ro=.7;cc=0.;me=0.;}
    gr=step(max(ax-.60,abs(y-1.13)-.125),0.)*step(.6,n.z);
   }else{ // black lower edge, two pale side stripes, rubber bed liner
    if(y<.84){alb=vec3(.028);ro=.7;cc=0.;me=0.;}
-   float st=step(.6,nx)*max(smoothstep(.028,.022,abs(y-1.09)),smoothstep(.014,.009,abs(y-1.02)));alb=mix(alb,vec3(.56,.44,.26),st);
+   float st=step(float(pk),.5)*step(.6,nx)*max(smoothstep(.028,.022,abs(y-1.09)),smoothstep(.014,.009,abs(y-1.02)));alb=mix(alb,vec3(.56,.44,.26),st);
    if(z<-.80&&z>-2.56&&ax<.80&&y<1.425){alb=vec3(.030)*(.8+.5*f);ro=.85;cc=0.;me=0.;cut=step(.72,fract(q.x*9.+.14))*step(.6,n.y)*.5;dust+=.22*f;gls=0.;}
    gr=step(max(ax-.52,abs(y-1.06)-.15),0.)*step(.6,n.z);}
   if(hd>.5){alb=vec3(.5);me=.9;ro=.25;cut=0.;}
   }
+  // finish, on everything that is still coach paint
+  if(fk>0&&(id==34?y>.80:distance(alb,a0)<.0005)){
+   if(fk==1){ro=.80;cc=0.;me=0.;alb*=1.06;}
+   else if(fk==2){float br=n3(vec3(q.x*(nx>.5?3.:80.),q.y*70.,q.z*2.5));vec3 mt=vec3(.36,.355,.35)*(.80+.34*br)*(.92+.16*f);alb=mix(mix(mt,mt*(paint*1.4+.35),.35),alb,pm);me=mix(.97,.30,pm);ro=mix(.30,.45,pm);cc=0.;}
+   else{float s=.25+.55*up;alb=mix(alb,vec3(lum(alb))*.75+vec3(.115,.105,.090),s*.75);alb*=.90+.22*g;float r=smoothstep(.555,.625,f*.55+g*.45+.075*smoothstep(1.2,.78,y)+.05*cut+.03*up);alb=mix(alb,mix(vec3(.20,.075,.028),vec3(.33,.135,.05),h),r);ro=.80;cc=.04*(1.-r);me=0.;}
+  }
+  if(brs>.5){alb=mix(vec3(.62,.40,.15)*(.85+.25*f),vec3(.03),ink);me=1.-ink;ro=.30;cc=0.;}
   alb*=1.-cut*.9;cc*=1.-cut;
   float wear=smoothstep(.62,.72,g+.16*step(.9,abs(n.z)));alb=mix(alb,vec3(.10,.085,.07),wear*(id==31?.04:id==34?.0:.45));
   if(past.y>.5){vec2 t=q.xz,s=vec2(z,y);float u=step(.55,n.y),L=step(.55,n.x),R=step(.55,-n.x);float c=claw(t,vec2(-.42,1.55),1.15,.34)*u;
@@ -150,6 +181,8 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
  else if(id==26){float st=n3(vec3(q.x*6.,q.y*.9,q.z*6.));alb=mix(vec3(.27,.255,.23),vec3(.41,.39,.355),f*.6+st*.4);alb*=.86+.2*h;alb*=1.-.42*smoothstep(.55,.78,st)*smoothstep(.2,1.5,P.y);alb=mix(alb,vec3(.20,.18,.155),smoothstep(.68,.76,g)*.6);ro=.9;bmp=.32;bs=20.;dust=up*.45*smoothstep(.4,.75,f)+smoothstep(.45,.0,P.y)*.45;}
  else if(id==27){float w=smoothstep(.46,.5,abs(fract((q.x+q.y+q.z)*2.1)-.5)*2.);alb=mix(vec3(.62,.36,.030),vec3(.03),w);alb=mix(alb,vec3(.20,.095,.05),smoothstep(.60,.70,g+.06*h));ro=.5;dust=up*.35*smoothstep(.35,.7,f)+.05;}
  else if(id==28||id==29||id==30){vec3 k=id==28?vec3(.10,.19,.20):id==29?vec3(.50,.30,.10):vec3(.40,.37,.31);float cr=.5+.5*sin((q.x+q.z)*48.);float t=smoothstep(.50,.66,f*.55+g*.5+.10*smoothstep(.6,.0,P.y));alb=mix(k*(.8+.4*f),mix(vec3(.19,.075,.03),vec3(.32,.14,.06),h),t)*mix(.50,1.12,cr);ro=mix(.5,.9,t);me=.12*(1.-t);bmp=.12;bs=26.;dust=up*.4*f+smoothstep(.5,.0,P.y)*.35;}
+ else if(id==48){alb=vec3(.50,.43,.31)*(.88+.2*f);ro=.9;bmp=.35;bs=6.;alb*=.95+.05*sin(q.x*140.)*sin(q.z*140.);dust=up*.25*f;}
+ else if(id==47){vec2 u=vec2((fp.y-q.z)/1.0,(q.y-fp.x)/.60);alb=cloth(u,int(pt.w+.5),fc);ro=.9;dust=.08*f;}
  else{alb=vec3(.45,.02,.015);ro=.1;cc=1.5;emi=vec3(.3);}
  // one stroke for every fifty kills, in fives, on doors and door armour alike
  if(past.x>.5&&(id==0||id==24||id>30&&id<40)&&abs(n.x)>.55&&abs(q.z)<.75){float u=(.62-q.z*sign(q.x)*1.)/.31,b=floor(u),k=past.x-b*5.;vec2 p=vec2(fract(u)*.31,q.y-.98);if(b>=0.&&b<4.&&k>0.){float m=0.;for(int i=0;i<4;i++)if(float(i)<k)m=max(m,(1.-smoothstep(.010,.017,abs(p.x-.045-.052*float(i)-.10*(p.y))))*step(abs(p.y),.095));if(k>4.5)m=max(m,(1.-smoothstep(.010,.017,abs(p.y-(p.x-.123)*.62)))*step(abs(p.x-.123),.115));m*=.95-.5*smoothstep(.52,.66,g);alb=mix(alb,vec3(.78,.75,.68),m);me*=1.-m;ro=mix(ro,.7,m);cc*=1.-m;dust*=1.-.6*m;}}
