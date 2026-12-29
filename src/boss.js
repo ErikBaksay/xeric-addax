@@ -26,7 +26,7 @@ function bossAim(){const b=S.boss,c=G.filter(solid).map(s=>[s,dist(s.x,s.z,b.x,b
  if(!c.length||b.n%3===0){const a=atan2(b.x,b.z);b.gx=sin(a)*9.5;b.gz=cos(a)*9.5;b.tw=1}else{const s=c[floor(rnd(min(c.length,b.n>1?7:1)))][0];b.gx=s.x;b.gz=s.z;b.tw=0}}
 // everything within r of a bite: buildings, creatures, the tower and the car
 function bite(x,z,r,d,car,core){const g=gh(x,z);for(const s of G)if(solid(s)&&nearP(s,x,z)<r){s.hp-=d;s.fl=1}for(const m of M)if(m.st!==2&&dist(m.x,m.z,x,z)<r){m.vx+=rnd(9,-9);m.vz+=rnd(9,-9);hit(m,220,1)}if(hypot(x,z)<r+2)S.core-=core;
- const e=dist(C.x,C.z,x,z);if(!C.dead&&e<r+1.4&&C.y<g+3){hurt(car);const k=10/(e||1);C.vx+=wrap(C.x-x)*k;C.vz+=wrap(C.z-z)*k;C.vy=7;C.air=.01;C.y+=.15}
+ const e=dist(C.x,C.z,x,z);if(!C.dead&&e<r+1.4&&C.y<g+3){hurt(car);const k=10/(e||1);C.vx+=wrap(C.x-x)*k;C.vz+=wrap(C.z-z)*k;C.vy=7;C.air=.01;C.y+=.15;lift(1)}
  for(let i=0;i<40;i++){const a=rnd(TAU),v=rnd(15,4);dust(x+cos(a)*r*.6,g+.4,z+sin(a)*r*.6,cos(a)*v,sin(a)*v,rnd(2.4,1),.85)}for(let i=0;i<3;i++)mark(x+rnd(2,-2),z+rnd(2,-2),rnd(TAU),r*2.1,r*2.1,3,1);S.shake=max(S.shake,cl(1.25-e*.015,.3,1))}
 const ease=t=>t*t*(3-2*t),turnTo=(b,x,z,v)=>{let e=atan2(wrap(x-b.x),wrap(z-b.z))-b.yaw;e-=TAU*round(e/TAU);b.yaw+=cl(e,-v,v)};
 function boss(dt){const b=S.boss;if(!b)return;const g=gh(b.x,b.z),rage=b.hp<b.mh*.5,go=n=>{b.st=n;b.t=0;b.f=[...b.p]},to=(P,k)=>{const e=ease(cl(k,0,1));b.p=b.f.map((v,i)=>mix(v,P[i],e))};b.t+=dt;b.fl=max(0,b.fl-dt*6);b.gl=max(0,b.gl-dt*1.6);

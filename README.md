@@ -18,7 +18,7 @@ Open `index.html` in a current desktop or phone browser with WebGL2. There is no
 | Mouse | Aim and shoot |
 | Right click | Rocket |
 | Shift | Nitro |
-| Space | Handbrake |
+| Space | Handbrake, spins in the air |
 | B | Build (time stops) |
 | Z | Undo while building |
 | G | Garage |
@@ -27,6 +27,10 @@ Open `index.html` in a current desktop or phone browser with WebGL2. There is no
 | P / M | Pause / mute |
 
 On a phone, use the on-screen stick and buttons.
+
+## Jumps
+
+Hit a crest fast and the car flies. Long flights and full spins pay scrap, a soft landing on a downslope refills nitro, and coming down on creatures or nests hurts them badly. Old bones line the twenty best jumps, and each pays extra once a day. On a phone, pull the stick back in the air to spin.
 
 ## Cars
 
