@@ -30,7 +30,7 @@ function bite(x,z,r,d,car,core){const g=gh(x,z);for(const s of G)if(solid(s)&&ne
  for(let i=0;i<40;i++){const a=rnd(TAU),v=rnd(15,4);dust(x+cos(a)*r*.6,g+.4,z+sin(a)*r*.6,cos(a)*v,sin(a)*v,rnd(2.4,1),.85)}for(let i=0;i<3;i++)mark(x+rnd(2,-2),z+rnd(2,-2),rnd(TAU),r*2.1,r*2.1,3,1);S.shake=max(S.shake,cl(1.25-e*.015,.3,1))}
 const ease=t=>t*t*(3-2*t),turnTo=(b,x,z,v)=>{let e=atan2(wrap(x-b.x),wrap(z-b.z))-b.yaw;e-=TAU*round(e/TAU);b.yaw+=cl(e,-v,v)};
 function boss(dt){const b=S.boss;if(!b)return;const g=gh(b.x,b.z),rage=b.hp<b.mh*.5,go=n=>{b.st=n;b.t=0;b.f=[...b.p]},to=(P,k)=>{const e=ease(cl(k,0,1));b.p=b.f.map((v,i)=>mix(v,P[i],e))};b.t+=dt;b.fl=max(0,b.fl-dt*6);b.gl=max(0,b.gl-dt*1.6);
- if(b.hp<=0&&b.st!==9&&bossUp(b)){go(9);b.k=0;sfx('roarb',b.x,b.z);S.left=0}
+ if(b.hp<=0&&b.st!==9&&bossUp(b)){go(9);b.k=0;b.won=book.boss(b);sfx('roarb',b.x,b.z);S.left=0}
  if(b.st===0){// ploughing along just under the surface, plates breaking the sand
   const dx=wrap(b.gx-b.x),dz=wrap(b.gz-b.z),d=hypot(dx,dz)||1,sp=(rage?12:9.5)*min(1,.35+d*.12);b.x+=dx/d*sp*dt;b.z+=dz/d*sp*dt;b.yaw=atan2(dx,dz);const y=g-(b.t<1?mix(6,2.05,b.t):2.05),p=b.path,l=p[0];
   if(!l||hypot(b.x-l[0],b.z-l[2])>.3){p.unshift([b.x,y,b.z]);p.length=min(p.length,90);b.fu=(b.fu||0)+.3;if(b.fu>2){b.fu=0;mark(b.x,b.z,b.yaw,5.5,5,3,.8)}}
@@ -39,7 +39,7 @@ function boss(dt){const b=S.boss;if(!b)return;const g=gh(b.x,b.z),rage=b.hp<b.mh
   b.seg=[];let a=0,i=0,q=[b.x,y,b.z];for(let k=0;k<7;k++){while(i<p.length-1&&a<k*3.3){const r=p[i++];a+=hypot(q[0]-r[0],q[2]-r[2]);q=r}if(a<k*3.3-1)break;const e=p[min(i+3,p.length-1)],f=p[max(i-3,0)]||q;b.seg.push({x:q[0],y:q[1]-(k?0:.5)-max(0,k-4)*.45,z:q[2],dx:f[0]-e[0]+sin(b.yaw)*.01,dy:f[1]-e[1],dz:f[2]-e[2]+cos(b.yaw)*.01,s:1})}
   if(d<.8||b.t>25){go(1);rumble();b.p=[...BP.under]}return}
  if(b.st===1){// the warning: the ground above its mouth shakes and sinks
-  for(const s of b.seg)s.y-=dt*4;if(rnd()<dt*90){const a=rnd(TAU);dust(b.x+cos(a)*5,g,b.z+sin(a)*5,-cos(a)*5,-sin(a)*5,rnd(1.1,.5),.8)}S.shake=max(S.shake,cl(.55-dist(b.x,b.z,C.x,C.z)*.008,0,.5));if(b.t>1.5){go(2);b.f=[...BP.under];b.path=[];bite(b.x,b.z,4.6,1100,34,0);sfx('roarb',b.x,b.z);sfx('boom',b.x,b.z);mark(b.x,b.z,0,11,11,3,1);if(rage)for(let i=0;i<5;i++)spawn(i?0:2,b.x+cos(i*1.3)*5,b.z+sin(i*1.3)*5)}else return}
+  for(const s of b.seg)s.y-=dt*4;if(rnd()<dt*90){const a=rnd(TAU);dust(b.x+cos(a)*5,g,b.z+sin(a)*5,-cos(a)*5,-sin(a)*5,rnd(1.1,.5),.8)}S.shake=max(S.shake,cl(.55-dist(b.x,b.z,C.x,C.z)*.008,0,.5));if(b.t>1.5){go(2);b.up=b.up||T;b.f=[...BP.under];b.path=[];bite(b.x,b.z,4.6,1100,34,0);sfx('roarb',b.x,b.z);sfx('boom',b.x,b.z);mark(b.x,b.z,0,11,11,3,1);if(rage)for(let i=0;i<5;i++)spawn(i?0:2,b.x+cos(i*1.3)*5,b.z+sin(i*1.3)*5)}else return}
  // what it is looking at: the tower, the car if it is close, or the next building
  let tx=0,tz=0,car=0;const cd=dist(b.x,b.z,C.x,C.z);if(!b.tw){let o=null,od=30;for(const s of G)if(solid(s)){const e=dist(s.x,s.z,b.x,b.z);if(e<od&&e>4.5){od=e;o=s}}if(o){tx=o.x;tz=o.z}}if(!C.dead&&cd<(b.tw?22:36)&&b.st<5){car=1;tx=C.x;tz=C.z}
  if(b.st<5&&b.st>1)turnTo(b,tx,tz,dt*1.7);
@@ -52,7 +52,7 @@ function boss(dt){const b=S.boss;if(!b)return;const g=gh(b.x,b.z),rage=b.hp<b.mh
  else if(b.st===7){if(b.t>1.7)go(8)}
  else if(b.st===8){to(BP.under,b.t/1.1);if(rnd()<dt*50)dust(b.x+rnd(3,-3),g,b.z+rnd(3,-3),0,0,1.2,.7);if(b.t>1.1){b.path=[];go(0);bossAim()}}
  else if(b.st===9){to(BP.hit,b.t<1.7?.25+.2*sin(b.t*9):.45+(b.t-1.7)*1.4);if(b.t>b.k){b.k+=.22;const s=b.seg[floor(rnd(b.seg.length))];if(s){boom(s.x+rnd(2,-2),max(s.y,gh(s.x,s.z)),s.z+rnd(2,-2),4,40,0);gore(s.x,s.y,s.z,0,0,8,2.4)}}
-  if(b.t>2.4){for(const s of b.seg){const y=max(s.y,gh(s.x,s.z));boom(s.x,y,s.z,6,60,0);gore(s.x,y,s.z,0,0,18,3.6);mark(s.x,s.z,rnd(6),11,11,1,1)}const w=500+250*(S.day/BEV|0);S.boss=null;S.scrap+=w;S.kills++;S.bk++;S.shake=1;S.t=max(S.t,NIGHT-10);say('The Swallower is dead',w+' scrap. Dawn is coming.',5);return}}
+  if(b.t>2.4){for(const s of b.seg){const y=max(s.y,gh(s.x,s.z));boom(s.x,y,s.z,6,60,0);gore(s.x,y,s.z,0,0,18,3.6);mark(s.x,s.z,rnd(6),11,11,1,1)}const w=500+250*(S.day/BEV|0);S.boss=null;S.scrap+=w;S.kills++;book.kill(1);S.bk++;S.shake=1;S.t=max(S.t,NIGHT-10);say('The Swallower is dead',w+' scrap and '+b.won+' Dawn is coming.',6);return}}
  // the spine: a curve from the hole in the ground up to the head, cut into plates of equal length
  const[h,l,H_]=b.p,sx=sin(b.yaw),sz=cos(b.yaw),cv_=t=>{const u=1-t,a=3*u*u*t,c=3*u*t*t,d=t*t*t,y=-7*u*u*u+h*.55*a+h*1.1*c+H_*d,r=l*.30*c+l*d,w=sin(T*1.5+y*.28)*.55*cl(y/8,0,1)*(b.st===4||b.st===3?1:.3);return[b.x+sx*r+sz*w,g+y,b.z+sz*r-sx*w]};
  b.seg=[];let q=cv_(1),pr=cv_(.96),acc=0,need=0;const add=(p,o)=>{const x=p[0]-o[0],y=p[1]-o[1],z=p[2]-o[2],m=hypot(x,y,z)||1;b.seg.push({x:p[0],y:p[1],z:p[2],dx:x/m,dy:y/m,dz:z/m,s:1})};add(q,pr);need=3.7;for(let i=1;i<=50&&b.seg.length<9;i++){const p=cv_(1-i/50);acc+=hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(acc>=need){need+=3.3;add(p,cv_(max(0,1-(i+2)/50)));if(p[1]<g-4)break}q=p}

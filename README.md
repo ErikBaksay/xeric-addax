@@ -42,6 +42,12 @@ The garage's Looks tab changes paint, bonnet, load, wheels and dirt for free. Ea
 | Dhow | Pickup | Hauls 30% more scrap |
 | Sabkha | Steel wedge | Rams 60% harder |
 
+## Saves
+
+Up to six runs are kept in your browser, and Continue picks up the last one you played. A run is saved every dawn and dusk and whenever you stop during the day. If the oasis falls, that run is over.
+
+Trophies, records, relics, each car's history, its looks and the sound setting last through every run. Some trophies unlock paint, wheels or something for the bonnet. Swallowers leave relics, which buy small permanent boosts. A backup code carries everything to another browser.
+
 ## How it is made
 
 Plain JavaScript and WebGL2, with no engine, libraries, textures, 3D models, fonts or sound files. Everything in the game comes from code:

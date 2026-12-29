@@ -45,8 +45,10 @@ float skyL(vec3 d){return mix(1.25,.82,sat(d.y))*(1.+.35*dot(d,SL));}`;
 const pShadow=prog(FST,VIS+`uniform vec4 o;uniform float sd;out vec4 f;void main(){vec3 P=vec3(o.x+(gl_FragCoord.x-o.z)/sd,0.,o.y+(gl_FragCoord.y-o.w)/sd);vec3 p=P*M;float s=0.,a=0.,w=0.;for(int i=0;i<SUNS;i++)s+=vis(tS,J[i],float(i),p,.004);
  for(int i=0;i<K;i++){vec3 d=M*D[i].xyz;float k=max(d.y,0.)*skyL(d);a+=k*vis(tK,D[i].xyz,float(i),p,.006);w+=k;}f=vec4(s/float(SUNS),a/w,1.,1.);}`);
 const MATS=`
-const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;vec3 alb,emi;float ro,me,cc,bmp,bs;
+const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;uniform vec2 past;vec3 alb,emi;float ro,me,cc,bmp,bs;
 float ln(float d,float w){return 1.-smoothstep(w*.4,w,abs(d));}
+// three claws dragged across the paint: middle, direction, length
+float claw(vec2 p,vec2 c,float a,float l){p-=c;p=vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));p.y+=.10*p.x*p.x/l+.012*sin(p.x*31.);float r=0.;for(int i=-1;i<2;i++){float o=float(i),k=clamp(1.-abs(p.x+o*.05)/(l*(1.-.15*abs(o))),0.,1.);r=max(r,step(.001,k)*(1.-smoothstep(.010,.024,abs(p.y-o*.085)/max(sqrt(k),.05))));}return r;}
 void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.);emi=vec3(0);me=0.;cc=0.;bmp=0.;bs=8.;ro=.6;float dust=0.;float up=sat(n.y);
  if(id==0||id>30&&id<40){ // coach paint, glass and trim, all painted from position
   float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;float cut=0.,gls=0.,trim=0.,gr=0.,nx=abs(n.x);
@@ -105,6 +107,9 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
   }
   alb*=1.-cut*.9;cc*=1.-cut;
   float wear=smoothstep(.62,.72,g+.16*step(.9,abs(n.z)));alb=mix(alb,vec3(.10,.085,.07),wear*(id==31?.04:id==34?.0:.45));
+  if(past.y>.5){vec2 t=q.xz,s=vec2(z,y);float u=step(.55,n.y),L=step(.55,n.x),R=step(.55,-n.x);float c=claw(t,vec2(-.42,1.55),1.15,.34)*u;
+   if(past.y>1.5)c=max(c,claw(s,vec2(-1.35,1.12),.35,.40)*L);if(past.y>2.5)c=max(c,max(claw(t,vec2(.40,-1.75),-1.0,.36)*u,claw(s,vec2(.30,1.02),-.30,.42)*R));if(past.y>3.5)c=max(c,max(claw(t,vec2(.45,1.30),-1.25,.32)*u,max(claw(s,vec2(.45,1.04),.42,.44)*L,claw(t,vec2(-.30,-.35),.8,.36)*u)));
+   float chip=smoothstep(.70-.018*past.y,.74-.018*past.y,g)*step(.45,h);c=max(c,chip*.8);alb=mix(alb,mix(vec3(.42,.40,.38),vec3(.16,.07,.035),smoothstep(.45,.7,f)),c);me=mix(me,.7,c);ro=mix(ro,.5,c);cc*=1.-c;}
   if(gls>.5){alb=vec3(.008,.010,.011);ro=.06;me=0.;cc=1.4;dust-=id==31?.10:.12;}
   if(trim>.5&&gls<.5){alb=vec3(.72);me=1.;ro=.16;cc=0.;}
   if(gr>.5){vec3 bg=vec3(.01);float w;if(id==0){vec2 m=abs(fract(vec2(q.x+y,q.x-y)*13.)-.5);w=step(.36,max(m.x,m.y));}
@@ -146,6 +151,8 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
  else if(id==27){float w=smoothstep(.46,.5,abs(fract((q.x+q.y+q.z)*2.1)-.5)*2.);alb=mix(vec3(.62,.36,.030),vec3(.03),w);alb=mix(alb,vec3(.20,.095,.05),smoothstep(.60,.70,g+.06*h));ro=.5;dust=up*.35*smoothstep(.35,.7,f)+.05;}
  else if(id==28||id==29||id==30){vec3 k=id==28?vec3(.10,.19,.20):id==29?vec3(.50,.30,.10):vec3(.40,.37,.31);float cr=.5+.5*sin((q.x+q.z)*48.);float t=smoothstep(.50,.66,f*.55+g*.5+.10*smoothstep(.6,.0,P.y));alb=mix(k*(.8+.4*f),mix(vec3(.19,.075,.03),vec3(.32,.14,.06),h),t)*mix(.50,1.12,cr);ro=mix(.5,.9,t);me=.12*(1.-t);bmp=.12;bs=26.;dust=up*.4*f+smoothstep(.5,.0,P.y)*.35;}
  else{alb=vec3(.45,.02,.015);ro=.1;cc=1.5;emi=vec3(.3);}
+ // one stroke for every fifty kills, in fives, on doors and door armour alike
+ if(past.x>.5&&(id==0||id==24||id>30&&id<40)&&abs(n.x)>.55&&abs(q.z)<.75){float u=(.62-q.z*sign(q.x)*1.)/.31,b=floor(u),k=past.x-b*5.;vec2 p=vec2(fract(u)*.31,q.y-.98);if(b>=0.&&b<4.&&k>0.){float m=0.;for(int i=0;i<4;i++)if(float(i)<k)m=max(m,(1.-smoothstep(.010,.017,abs(p.x-.045-.052*float(i)-.10*(p.y))))*step(abs(p.y),.095));if(k>4.5)m=max(m,(1.-smoothstep(.010,.017,abs(p.y-(p.x-.123)*.62)))*step(abs(p.x-.123),.115));m*=.95-.5*smoothstep(.52,.66,g);alb=mix(alb,vec3(.78,.75,.68),m);me*=1.-m;ro=mix(ro,.7,m);cc*=1.-m;dust*=1.-.6*m;}}
  dust=sat(dust);alb=mix(alb,(id==31?vec3(.50,.40,.29):SAND)*(.85+.3*h),dust);ro=mix(ro,.95,dust);me*=1.-dust;cc*=1.-dust;}
 `;
 const pBake=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 b;layout(location=2)in vec3 l;layout(location=3)in float m;uniform mat3 M;uniform vec4 w;uniform float zr;out vec3 Pm,Pw,Nw,Lc;flat out float id;
