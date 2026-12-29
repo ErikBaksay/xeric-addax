@@ -6,6 +6,8 @@ A top-down desert driving and base-defence game by [ErikBaksay](https://github.c
 
 By day, drive one of five lifted off-road cars over the dunes, collect scrap, raid monster nests, upgrade the car and fortify the oasis. By night, shoot and run over whatever comes for the water.
 
+Every third night brings the Swallower, a giant worm that eats walls. Dawn waits until it is dead. To try it straight away, open `index.html?day=3` and press N.
+
 ## Play
 
 Open `index.html` in a current desktop or phone browser with WebGL2. There is nothing to install. The first load takes a moment, because the game renders all of its own graphics before you start.

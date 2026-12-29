@@ -48,7 +48,7 @@ const MATS=`
 const vec3 SAND=vec3(.50,.355,.215);uniform vec3 paint;uniform float dirt;vec3 alb,emi;float ro,me,cc,bmp,bs;
 float ln(float d,float w){return 1.-smoothstep(w*.4,w,abs(d));}
 void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.);emi=vec3(0);me=0.;cc=0.;bmp=0.;bs=8.;ro=.6;float dust=0.;float up=sat(n.y);
- if(id==0||id>30){ // coach paint, glass and trim, all painted from position
+ if(id==0||id>30&&id<40){ // coach paint, glass and trim, all painted from position
   float ax=abs(q.x),z=q.z,y=q.y;alb=paint*(.9+.3*h13(floor(q*90.)));ro=.32;me=.25;cc=1.;float cut=0.,gls=0.,trim=0.,gr=0.,nx=abs(n.x);
   if(id==0){
   float cab=step(1.335,y);float wc=.80-.42*(y-1.25);
@@ -133,6 +133,8 @@ void mat(int id,vec3 q,vec3 n,vec3 P){float f=fb(q*3.),g=fb(q*11.+5.),h=n3(q*38.
  else if(id==15){float vn=smoothstep(.09,.0,abs(n3(q*7.)-.5));alb=mix(vec3(.36,.19,.12),vec3(.52,.36,.23),f);alb=mix(alb,vec3(.22,.05,.05),vn*.7);ro=.28;cc=.8;bmp=.35;bs=16.;}
  else if(id==16){alb=mix(vec3(.62,.54,.41),vec3(.40,.31,.21),smoothstep(.4,.75,f*.6+g*.4));ro=.7;bmp=.3;bs=18.;dust=smoothstep(.4,.0,P.y)*.5;}
  else if(id==17){float rg=sin(q.z*21.+f*3.);alb=mix(vec3(.17,.095,.062),vec3(.42,.285,.18),smoothstep(.3,.75,f*.7+g*.3+.08*rg));ro=.55;cc=.35;bmp=.9;bs=6.;dust=up*.45*smoothstep(.4,.7,g);}
+ else if(id==45){float rg=smoothstep(.35,.0,abs(fract(q.z*1.15+3.45)-.02));float cr=smoothstep(.06,.0,abs(n3(q*4.2)-.5));alb=mix(vec3(.055,.042,.040),vec3(.20,.145,.11),smoothstep(.35,.75,f*.65+g*.35));alb=mix(alb,vec3(.36,.29,.22),smoothstep(.62,.8,g)*.3);alb=mix(alb,vec3(.60,.075,.008),cr*rg);emi=vec3(.55)*cr*rg;ro=.42;cc=.5;bmp=.8;bs=7.;dust=up*.42*smoothstep(.45,.75,g);}
+ else if(id==46){float vn=smoothstep(.12,.0,abs(n3(q*6.)-.5));alb=mix(vec3(.95,.36,.06),vec3(.45,.05,.02),vn);ro=.2;cc=1.;emi=vec3(2.6)*(1.-.6*vn)*(.6+.6*g);bmp=.4;bs=8.;}
  else if(id==18){alb=vec3(.62,.31,.17)*(.7+.5*f);me=1.;ro=.32;alb=mix(alb,vec3(.14,.24,.19),smoothstep(.6,.75,g)*.6);}
  else if(id==19){alb=mix(vec3(.075,.085,.045),vec3(.10,.105,.06),f);ro=.55;bmp=.1;bs=40.;alb=mix(alb,vec3(.30,.27,.23),smoothstep(.66,.74,g)*.8);dust=up*.35*smoothstep(.35,.7,f)+.05;}
  else if(id==20){alb=vec3(.20,.42,.09);ro=.15;cc=1.;emi=vec3(.55)*(.4+g);bmp=.3;bs=10.;}
