@@ -22,7 +22,7 @@ const JIT=Array.from({length:SUNS},(_,i)=>{const r=.028*sqrt((i+.5)/SUNS),a=i*2.
 const darr=(n,s)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.DEPTH_COMPONENT16,s,s,n);for(const[p,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,p,v);const f=gl.createFramebuffer();return{t,f,s}};
 const globalA=i=>[A0,A1,SH][i];
 const pPrev=prog(FST,`uniform sampler2D a,b,s;uniform float sd;uniform vec4 r,q,o;uniform vec2 R,sr;uniform float k,oy;out vec4 f;void main(){vec2 m=(gl_FragCoord.xy-R*vec2(R.x>R.y*1.2?.70:.5,R.x>R.y*1.2?.56:.74))*k;m.y+=oy;vec2 g=vec2(m.x,-m.y/SP);
- float gr=fb(vec3(g*1.3,1.))+.5*fb(vec3(g*9.,2.));vec3 sand=vec3(.50,.355,.215)*(.55+.5*gr);vec2 t=(g-q.xy)*sd;vec2 v=vec2(1);if(all(greaterThan(t,vec2(.5)))&&all(lessThan(t,q.zw-.5)))v=textureLod(s,(t+sr)/vec2(textureSize(s,0)),0.).rg;
+ float gr=fb(vec3(g*1.3,1.))+.5*fb(vec3(g*9.,2.));vec3 sand=vec3(.50,.355,.215)*(.55+.5*gr);vec2 t=(g-q.xy)*sd;vec2 v=vec2(1);if(all(greaterThan(t,vec2(.5)))&&all(lessThan(t,q.zw-.5))){vec2 e=min(t,q.zw-t)/q.zw;v=mix(vec2(1),textureLod(s,(t+sr)/vec2(textureSize(s,0)),0.).rg,smoothstep(0.,.16,min(e.x,e.y)));}
  vec3 S=vec3(3.0,2.15,1.35),B=vec3(.55,.62,.85);vec3 c=sand*(S*SL.y*v.x+B*v.y);vec2 p=(m-o.xy)*o.z;if(all(greaterThan(p,vec2(0)))&&all(lessThan(p,r.zw))){vec2 u=(p+r.xy)/vec2(textureSize(a,0));vec4 A=textureLod(a,u,0.),C=textureLod(b,u,0.);if(A.a>.01){vec3 x=A.rgb/A.a,y=C.rgb/A.a;c=mix(c,x*x*4.*S+y*y*2.*B,A.a);}}
  c*=exp(-dot(m,m)*.012);c=film(c*2.);f=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`);
 function preview(f,z,at=null,oy=0){const[A0,A1,SH]=at||[globalA(0),globalA(1),globalA(2)];resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const u=pPrev;gl.useProgram(u.p);gl.uniform1f(u.oy,oy);gl.uniform1f(u.sd,f.sd);[A0,A1,SH].forEach((t,i)=>bind(i,t));gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1i(u.s,2);gl.uniform4f(u.r,f.u,f.v,f.w,f.h);gl.uniform4f(u.q,f.sx,f.sz,f.sW,f.sH);gl.uniform4f(u.o,f.x0,f.y0,f.k,0);gl.uniform2f(u.sr,f.su,f.sv);gl.uniform2f(u.R,cv.width,cv.height);gl.uniform1f(u.k,(z||(f.name==='car'||f.name[0]==='m'?8.2:max(8,f.hh*2.1,f.ww*1.5)))/min(cv.height,cv.width*1.1));gl.bindVertexArray(VAO0);gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -50,16 +50,16 @@ async function bake(){const go=$('go');let all=[],n=0;
  for(const j of JOBS){const P=pose([j.parts()]);upload(j,P);let V=P.V;if(j.all){const A=j.all().map(p=>pose([p]).V);V=new Float32Array(A.reduce((a,v)=>a+v.length,0));let o=0;for(const v of A){V.set(v,o);o+=v.length}}j.fr=rects(j,V);all.push(...j.fr);(SPR[j.name]=SPR[j.name]||[]).push(...j.fr);j.tri=j.n/3;go.textContent=`Modelling ${++n} of ${JOBS.length}`;await idle()}
  const mx=gl.getParameter(gl.MAX_TEXTURE_SIZE);let km=1,ah;for(;;km*=.92){for(const j of JOBS)for(const f of j.fr){f.k=PX*j.k*km;f.w=ceil(f.ww*f.k);f.h=ceil(f.hh*f.k)}ah=pack(all,AW,'w','h','u','v');if(ah<=min(mx,6144))break}
  const sh=pack(all,SW,'sW','sH','su','sv');A0=rgba8(AW,ah+4);A1=rgba8(AW,ah+4);A2=rgba8(AW,ah+4);SH=tex(SW,sh+4,gl.RG8,gl.RG,gl.UNSIGNED_BYTE);fA=fbo([A0,A1,A2]);fS=fbo([SH]);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT);DK=darr(K,256);DS=darr(SUNS,512);
- await shoot(JOBS,(d,t,f)=>{if(!Q.has('test'))preview(f);go.textContent=`Rendering frame ${d} of ${t}`});
+ await shoot(JOBS,(d,t,f)=>{if(!Q.has('test'))preview(f);load(go,d,t)});
  // particle flipbook
  FX=rgba8(2048,2048);const f=fbo([FX]);gl.viewport(0,0,2048,2048);gl.useProgram(pVol.p);gl.bindVertexArray(VAO0);gl.enable(gl.SCISSOR_TEST);for(let i=0;i<64;i++){gl.scissor(i%8*256,(i>>3)*256,256,256);gl.drawArrays(gl.TRIANGLES,0,3);if(i%8===7)await gpu()}gl.disable(gl.SCISSOR_TEST);gl.deleteFramebuffer(f);
  return{tris:JOBS.map(j=>[j.name,j.tri|0,j.fr.length]),frames:all.length,atlas:[AW,ah],shadow:[SW,sh],scale:km}}
 let FX;
 // the garage still: car and gun together, one large frame per turn, kept in its own textures
-let HE=null;const hero={open(yaw,n=coarse?900:1024){const A=[0,1,2].map(()=>rgba8(n,n)),sh=tex(1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE);HE={n,A,sh,D:{A:fbo(A),S:fbo([sh]),SH:sh},B:kit(coarse?1024:2048),j:null};this.model();this.turn(yaw)},
+let HE=null;const hero={open(yaw,n=coarse?900:1280){const A=[0,1,2].map(()=>rgba8(n,n)),sh=tex(1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE);HE={n,A,sh,D:{A:fbo(A),S:fbo([sh]),SH:sh},B:kit(coarse?1024:2048),j:null};this.model();this.turn(yaw)},
  model(){if(HE.j)drop(HE.j);HE.j={name:'hero',sd:56};HE.P=pose([carParts(FIT.up),car().look.flag?flagMesh():[],at(cat(pose2(gunParts(FIT.up))),...[.02,...CARS[FIT.car].gun],HE.aim||0)]);upload(HE.j,HE.P);depths(HE.j,DK,KD)},
- turn(yaw){HE.yaw=yaw;HE.j.views=[rotM(yaw)];const f=rects(HE.j,HE.P.V)[0];f.k=min(HE.n/f.ww,HE.n/f.hh,170)*.99;f.w=ceil(f.ww*f.k);f.h=ceil(f.hh*f.k);f.u=f.v=f.su=f.sv=0;f.sW=min(f.sW,1024);f.sH=min(f.sH,1024);HE.f=f;shade(HE.j,f,HE.B,HE.D)},
- show(z=innerWidth<innerHeight?9.5:7.4){const o=rs,F=car().look.flag?1:0;rs=1;preview(HE.f,z*(1+.16*F),[HE.A[0],HE.A[1],HE.sh],F*(innerWidth<innerHeight?.1:.75));rs=o},
+ turn(yaw){HE.yaw=yaw;HE.j.views=[rotM(yaw)];const f=rects(HE.j,HE.P.V)[0];f.k=min(HE.n/f.ww,HE.n/f.hh,210)*.99;f.w=ceil(f.ww*f.k);f.h=ceil(f.hh*f.k);f.u=f.v=f.su=f.sv=0;f.sW=min(f.sW,1024);f.sH=min(f.sH,1024);HE.f=f;shade(HE.j,f,HE.B,HE.D)},
+ show(z=innerWidth<=innerHeight*1.2?9.5:7.4){const o=rs,F=car().look.flag?1:0;rs=1;preview(HE.f,z*(1+.16*F),[HE.A[0],HE.A[1],HE.sh],F*(innerWidth<=innerHeight*1.2?.1:.75));rs=o},
  close(){drop(HE.j);HE.B.free();for(const t of[...HE.A,HE.sh])gl.deleteTexture(t);gl.deleteFramebuffer(HE.D.A);gl.deleteFramebuffer(HE.D.S);HE=null}};
 
 // ───────── world height: seamless 1024 m tile ─────────

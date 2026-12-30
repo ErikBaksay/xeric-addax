@@ -24,9 +24,8 @@ function land(im,fall){const t=C.air,k0=S.kills,f=max(im,fall),big=t>.35&&f>6;le
  const turns=floor((abs(C.jw)+.6)/TAU),g=C.jg&&t>.6?C.jg:null,fresh=g&&g.day!==S.day,soft=t>.9&&im<7;if(soft)C.ni=min(1,C.ni+.25);if(t<1&&!n&&!turns&&!g)return;
  let v=(t>=1?8*t*t:0)+turns*15+n*5;if(fresh)v+=10;v=round(v*car().sc);S.scrap+=v;if(g)g.day=S.day;const rec=book.jump(t,C.jd,n,turns,g);
  pop(n>1?`Landed on ${n}`:n?'Squashed':turns>1?turns+' full turns':turns?'Full turn':g?'Bone jump':t>1.6?'Huge jump':'Big jump',`${t.toFixed(1)} s, ${round(C.jd)} m`+(v?`, <b>+${v} scrap</b>`:''),rec||(soft?'Soft landing, more nitro':''));if(v>=20||n)sfx('get')}
-const pop=(a,b,c)=>{$('jmp').innerHTML=`<b>${a}</b><span>${b}</span>`+(c?`<em>${c}</em>`:'');JH=2;JT=2};
-// the flight time rides above the car, then turns into the result
-function jumpUI(dt){const e=$('jmp'),fly=S.on&&!C.dead&&!C.jn&&C.air>.6;JH-=dt;if(fly){if(JT!==1)e.innerHTML='<b></b>';JT=1;const s=C.air.toFixed(1)+' s';if(e.firstChild.textContent!==s)e.firstChild.textContent=s;JH=.12}
- const on=S.on&&!S.bm&&!S.over&&!C.dead&&JH>0;show('jmp',on);if(!on)return;const W=innerWidth,Hh=innerHeight,X=(wrap(C.x-cam.x)/U.vw+.5)*W,Y=(.5-((C.y-cam.y)*CP-wrap(C.z-cam.z)*SP)/U.vh)*Hh;e.style.transform=`translate(${cl(X,110,W-110).toFixed(1)}px,${max(170,Y-Hh/U.vh*2.6).toFixed(1)}px) translate(-50%,-100%)`;e.style.opacity=cl(JH*4,0,1)}
+const pop=(a,b,c)=>{$('jmp').innerHTML=`<b>${a}</b><span>${b}</span>`+(c?`<em>${c}</em>`:'');JH=2.4;JT=2};
+// the flight time runs in the island while the car is up, then turns into the result
+function jumpUI(dt){const e=$('jmp'),fly=S.on&&!C.dead&&!C.jn&&C.air>.6;JH-=dt;if(fly){if(JT!==1)e.innerHTML='<b></b><span>In the air</span>';JT=1;const s=C.air.toFixed(1)+' s';if(e.firstChild.textContent!==s)e.firstChild.textContent=s;JH=.2}else if(C.dead||S.bm)JH=0}
 // tell a new driver once what the bones are for
 let BT_=0;const boneTip=()=>{if(BT_||D.rec.bones||S.night||S.msg>0||C.dead)return;const g=GATES.find(g=>dist(g.x,g.z,C.x,C.z)<62);if(g){BT_=1;say('Old bones ahead','They line the best jumps. Follow the marker, line up between them and go flat out.',5)}};
